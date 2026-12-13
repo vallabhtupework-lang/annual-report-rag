@@ -1,0 +1,12 @@
+company,entity_name,relation,country,ownership_pct
+Kestrel Freightways Limited,Kestrel Cold Chain Private Limited,subsidiary,India,100
+Kestrel Freightways Limited,Kestrel Express Couriers Private Limited,subsidiary,India,100
+Kestrel Freightways Limited,Kestrel Logistics FZE,subsidiary,UAE,100
+Kestrel Freightways Limited,Kestrel Gulf Transport LLC,step_down_subsidiary,Oman,100
+Kestrel Freightways Limited,Bluewater Port Services Limited,associate,India,26
+Kestrel Freightways Limited,Kestrel-Hanse Rail Corridor Private Limited,joint_venture,India,50
+Nimbus Agro Foods Limited,Nimbus Dairy Private Limited,subsidiary,India,100
+Nimbus Agro Foods Limited,Nimbus Foods Singapore Pte. Ltd.,subsidiary,Singapore,100
+Nimbus Agro Foods Limited,Nimbus Organic Farms Limited,subsidiary,India,74
+Nimbus Agro Foods Limited,PT Nimbus Pangan Indonesia,step_down_subsidiary,Indonesia,60
+Nimbus Agro Foods Limited,Deccan Cold Storage Limited,associate,India,35
