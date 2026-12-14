@@ -1,0 +1,132 @@
+{
+  "run_id": 1,
+  "method": "baseline",
+  "scores": [
+    {
+      "company": "Aravalli Steel Works Limited",
+      "tp": 7,
+      "fp": 4,
+      "fn": 0,
+      "precision": 0.636,
+      "recall": 1.0,
+      "f1": 0.778,
+      "relation_accuracy": 1.0
+    },
+    {
+      "company": "Coralbay Digital Solutions Limited",
+      "tp": 4,
+      "fp": 2,
+      "fn": 1,
+      "precision": 0.667,
+      "recall": 0.8,
+      "f1": 0.727,
+      "relation_accuracy": 1.0
+    },
+    {
+      "company": "Kestrel Freightways Limited",
+      "tp": 5,
+      "fp": 3,
+      "fn": 1,
+      "precision": 0.625,
+      "recall": 0.833,
+      "f1": 0.714,
+      "relation_accuracy": 1.0
+    },
+    {
+      "company": "Monsoon Power & Infra Limited",
+      "tp": 6,
+      "fp": 3,
+      "fn": 0,
+      "precision": 0.667,
+      "recall": 1.0,
+      "f1": 0.8,
+      "relation_accuracy": 1.0
+    },
+    {
+      "company": "Nimbus Agro Foods Limited",
+      "tp": 4,
+      "fp": 3,
+      "fn": 1,
+      "precision": 0.571,
+      "recall": 0.8,
+      "f1": 0.667,
+      "relation_accuracy": 1.0
+    },
+    {
+      "company": "Saffron Health Sciences Limited",
+      "tp": 6,
+      "fp": 3,
+      "fn": 0,
+      "precision": 0.667,
+      "recall": 1.0,
+      "f1": 0.8,
+      "relation_accuracy": 0.833
+    },
+    {
+      "company": "ALL",
+      "tp": 32,
+      "fp": 18,
+      "fn": 3,
+      "precision": 0.64,
+      "recall": 0.914,
+      "f1": 0.753,
+      "relation_accuracy": 0.969
+    }
+  ],
+  "errors": {
+    "Aravalli Steel Works Limited": {
+      "false_positives": [
+        "Kobe Surface Technologies Corporation",
+        "Aravalli Pipes Limited",
+        "Deccan Minerals Corporation",
+        "Form AOC-1 Name Nature Country Holding Aravalli Wires Private Limited"
+      ],
+      "missed": []
+    },
+    "Coralbay Digital Solutions Limited": {
+      "false_positives": [
+        "Subsidiaries Coralbay Digital Inc.",
+        "Coralbay BPO Services Private Limited"
+      ],
+      "missed": [
+        "Coralbay Polska Sp. z o.o."
+      ]
+    },
+    "Kestrel Freightways Limited": {
+      "false_positives": [
+        "Orion Retail Limited",
+        "Tarmac Fleet Leasing Limited",
+        "Hanse Rail GmbH"
+      ],
+      "missed": [
+        "Kestrel Logistics FZE"
+      ]
+    },
+    "Monsoon Power & Infra Limited": {
+      "false_positives": [
+        "Tidal Marine Holdings PLC",
+        "Infrastructure Lending Corporation Limited",
+        "AOC-1 Name Relationship Country Holding Monsoon Solar One Private Limited"
+      ],
+      "missed": []
+    },
+    "Nimbus Agro Foods Limited": {
+      "false_positives": [
+        "Sunrise Packaging Limited",
+        "Greenfield Seeds Private Limited",
+        "Nimbus Snacks Limited"
+      ],
+      "missed": [
+        "PT Nimbus Pangan Indonesia"
+      ]
+    },
+    "Saffron Health Sciences Limited": {
+      "false_positives": [
+        "Group Companies Saffron Pharma Inc.",
+        "Medinova Healthcare Limited",
+        "Lifeline Distributors Private Limited"
+      ],
+      "missed": []
+    }
+  }
+}

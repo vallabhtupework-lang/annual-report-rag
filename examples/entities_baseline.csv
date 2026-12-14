@@ -1,0 +1,51 @@
+company,source_file,name,relation,country,ownership_pct,page,verified,method
+Aravalli Steel Works Limited,aravalli_steel_works_2025.pdf,Aravalli Wires Private Limited,subsidiary,,100.0,3,True,baseline
+Aravalli Steel Works Limited,aravalli_steel_works_2025.pdf,Aravalli Mining Limited,subsidiary,,90.0,3,True,baseline
+Aravalli Steel Works Limited,aravalli_steel_works_2025.pdf,Aravalli Steel Europe GmbH,subsidiary,,90.0,3,True,baseline
+Aravalli Steel Works Limited,aravalli_steel_works_2025.pdf,Aravalli Coke Private Limited,subsidiary,,51.0,3,True,baseline
+Aravalli Steel Works Limited,aravalli_steel_works_2025.pdf,Aravalli Distribution B.V.,step_down_subsidiary,,100.0,3,True,baseline
+Aravalli Steel Works Limited,aravalli_steel_works_2025.pdf,Aravalli-Kobe Coatings Private Limited,joint_venture,,50.0,3,True,baseline
+Aravalli Steel Works Limited,aravalli_steel_works_2025.pdf,Kobe Surface Technologies Corporation,joint_venture,,30.0,3,True,baseline
+Aravalli Steel Works Limited,aravalli_steel_works_2025.pdf,Mewar Slag Recycling Limited,associate,,30.0,3,True,baseline
+Aravalli Steel Works Limited,aravalli_steel_works_2025.pdf,Aravalli Pipes Limited,subsidiary,,,3,True,baseline
+Aravalli Steel Works Limited,aravalli_steel_works_2025.pdf,Deccan Minerals Corporation,subsidiary,,,3,True,baseline
+Aravalli Steel Works Limited,aravalli_steel_works_2025.pdf,Form AOC-1 Name Nature Country Holding Aravalli Wires Private Limited,subsidiary,,100.0,4,True,baseline
+Coralbay Digital Solutions Limited,coralbay_digital_2025.pdf,Subsidiaries Coralbay Digital Inc.,subsidiary,,,3,True,baseline
+Coralbay Digital Solutions Limited,coralbay_digital_2025.pdf,Coralbay Technologies Pte. Ltd.,subsidiary,,100.0,3,True,baseline
+Coralbay Digital Solutions Limited,coralbay_digital_2025.pdf,Coralbay Digital Inc.,subsidiary,,100.0,3,True,baseline
+Coralbay Digital Solutions Limited,coralbay_digital_2025.pdf,Brightlane Analytics LLC,step_down_subsidiary,,100.0,3,True,baseline
+Coralbay Digital Solutions Limited,coralbay_digital_2025.pdf,Konkan Data Centres Limited,associate,,49.0,3,True,baseline
+Coralbay Digital Solutions Limited,coralbay_digital_2025.pdf,Coralbay BPO Services Private Limited,subsidiary,,,3,True,baseline
+Kestrel Freightways Limited,kestrel_freightways_2025.pdf,Kestrel Cold Chain Private Limited,subsidiary,,100.0,3,True,baseline
+Kestrel Freightways Limited,kestrel_freightways_2025.pdf,Kestrel Express Couriers Pvt. Ltd.,subsidiary,,100.0,3,True,baseline
+Kestrel Freightways Limited,kestrel_freightways_2025.pdf,Kestrel Gulf Transport LLC,step_down_subsidiary,,100.0,3,True,baseline
+Kestrel Freightways Limited,kestrel_freightways_2025.pdf,Orion Retail Limited,subsidiary,,,3,True,baseline
+Kestrel Freightways Limited,kestrel_freightways_2025.pdf,Tarmac Fleet Leasing Limited,subsidiary,,,3,True,baseline
+Kestrel Freightways Limited,kestrel_freightways_2025.pdf,Bluewater Port Services Limited,associate,,26.0,3,True,baseline
+Kestrel Freightways Limited,kestrel_freightways_2025.pdf,Kestrel-Hanse Rail Corridor Private Limited,joint_venture,,26.0,3,True,baseline
+Kestrel Freightways Limited,kestrel_freightways_2025.pdf,Hanse Rail GmbH,subsidiary,,26.0,3,True,baseline
+Monsoon Power & Infra Limited,monsoon_power_infra_2025.pdf,Monsoon Solar One Private Limited,subsidiary,,100.0,3,True,baseline
+Monsoon Power & Infra Limited,monsoon_power_infra_2025.pdf,Monsoon Wind Energy Private Limited,subsidiary,,100.0,3,True,baseline
+Monsoon Power & Infra Limited,monsoon_power_infra_2025.pdf,Monsoon Transmission Limited,subsidiary,,74.0,3,True,baseline
+Monsoon Power & Infra Limited,monsoon_power_infra_2025.pdf,Monsoon Green Grid Private Limited,step_down_subsidiary,,100.0,3,True,baseline
+Monsoon Power & Infra Limited,monsoon_power_infra_2025.pdf,Bhoomi Hydro Power Limited,associate,,26.0,3,True,baseline
+Monsoon Power & Infra Limited,monsoon_power_infra_2025.pdf,Monsoon-Tidal Ports Private Limited,joint_venture,,50.0,3,True,baseline
+Monsoon Power & Infra Limited,monsoon_power_infra_2025.pdf,Tidal Marine Holdings PLC,joint_venture,,50.0,3,True,baseline
+Monsoon Power & Infra Limited,monsoon_power_infra_2025.pdf,Infrastructure Lending Corporation Limited,subsidiary,,,3,True,baseline
+Monsoon Power & Infra Limited,monsoon_power_infra_2025.pdf,AOC-1 Name Relationship Country Holding Monsoon Solar One Private Limited,subsidiary,,100.0,4,True,baseline
+Nimbus Agro Foods Limited,nimbus_agro_foods_2025.pdf,Nimbus Dairy Private Limited,subsidiary,,100.0,3,True,baseline
+Nimbus Agro Foods Limited,nimbus_agro_foods_2025.pdf,Nimbus Foods Singapore Pte. Ltd.,subsidiary,,100.0,3,True,baseline
+Nimbus Agro Foods Limited,nimbus_agro_foods_2025.pdf,Nimbus Organic Farms Limited,subsidiary,,100.0,3,True,baseline
+Nimbus Agro Foods Limited,nimbus_agro_foods_2025.pdf,Deccan Cold Storage Limited,associate,,35.0,3,True,baseline
+Nimbus Agro Foods Limited,nimbus_agro_foods_2025.pdf,Sunrise Packaging Limited,subsidiary,,,3,True,baseline
+Nimbus Agro Foods Limited,nimbus_agro_foods_2025.pdf,Greenfield Seeds Private Limited,subsidiary,,,3,True,baseline
+Nimbus Agro Foods Limited,nimbus_agro_foods_2025.pdf,Nimbus Snacks Limited,subsidiary,,,3,True,baseline
+Saffron Health Sciences Limited,saffron_health_sciences_2025.pdf,Group Companies Saffron Pharma Inc.,subsidiary,,,3,True,baseline
+Saffron Health Sciences Limited,saffron_health_sciences_2025.pdf,Saffron Life Sciences UK Ltd.,subsidiary,,100.0,3,True,baseline
+Saffron Health Sciences Limited,saffron_health_sciences_2025.pdf,Saffron Pharma Inc.,step_down_subsidiary,,100.0,3,True,baseline
+Saffron Health Sciences Limited,saffron_health_sciences_2025.pdf,Saffron Generics LLC,step_down_subsidiary,,100.0,3,True,baseline
+Saffron Health Sciences Limited,saffron_health_sciences_2025.pdf,Saffron Diagnostics Private Limited,subsidiary,,80.0,3,True,baseline
+Saffron Health Sciences Limited,saffron_health_sciences_2025.pdf,Sahyadri API Limited,associate,,40.0,3,True,baseline
+Saffron Health Sciences Limited,saffron_health_sciences_2025.pdf,Medinova Healthcare Limited,joint_venture,,40.0,3,True,baseline
+Saffron Health Sciences Limited,saffron_health_sciences_2025.pdf,Saffron Medinova Biotech Private Limited,joint_venture,,40.0,3,True,baseline
+Saffron Health Sciences Limited,saffron_health_sciences_2025.pdf,Lifeline Distributors Private Limited,subsidiary,,,3,True,baseline
