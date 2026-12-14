@@ -1,14 +1,17 @@
-"""Streamlit demo: upload an annual report (or pick a sample), extract its group structure, check the evidence.
+"""Streamlit demo: pick a sample annual report (or upload one), extract its group structure, check the evidence.
 
     streamlit run app.py
 """
 
 from __future__ import annotations
 
+import html
+import re
 import sys
 import tempfile
 from pathlib import Path
 
+import altair as alt
 import pandas as pd
 import streamlit as st
 
@@ -16,7 +19,7 @@ sys.path.insert(0, str(Path(__file__).parent / "src"))
 
 from arrag.baseline import extract_baseline  # noqa: E402
 from arrag.config import Settings  # noqa: E402
-from arrag.evaluate import load_ground_truth, score_company  # noqa: E402
+from arrag.evaluate import load_ground_truth, overall, score_company  # noqa: E402
 from arrag.loaders import load_pdf  # noqa: E402
 
 try:
@@ -29,81 +32,325 @@ except ImportError:
 DATA = Path(__file__).parent / "data"
 TRUTH = DATA / "ground_truth" / "subsidiaries.csv"
 
-st.set_page_config(page_title="Annual Report RAG Extractor", layout="wide")
-st.title("Annual Report RAG Extractor")
-st.caption("Find subsidiaries, step-down subsidiaries, associates and joint ventures in an annual report PDF, "
-           "with the page each one came from.")
+RELATION_LABEL = {
+    "subsidiary": "Subsidiary",
+    "step_down_subsidiary": "Step-down subsidiary",
+    "associate": "Associate",
+    "joint_venture": "Joint venture",
+}
+
+st.set_page_config(page_title="Annual Report RAG Extractor", page_icon="📑", layout="wide")
+
+st.markdown(
+    """
+<style>
+  #MainMenu, footer {visibility: hidden;}
+  .block-container {padding-top: 2rem; max-width: 1200px;}
+  .hero {
+    background: linear-gradient(120deg, #312E81 0%, #4F46E5 55%, #0EA5E9 100%);
+    border-radius: 18px; padding: 28px 32px; color: #fff; margin-bottom: 1.2rem;
+    box-shadow: 0 10px 30px rgba(79, 70, 229, .25);
+  }
+  .hero h1 {color: #fff; font-size: 2.0rem; margin: 0 0 .3rem 0; padding: 0;}
+  .hero p {color: rgba(255,255,255,.88); margin: 0; font-size: 1.02rem;}
+  .hero .tags {margin-top: .9rem;}
+  .hero .tags span {
+    display: inline-block; background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.25);
+    border-radius: 999px; padding: 3px 11px; margin: 0 6px 6px 0; font-size: .78rem;
+  }
+  div[data-testid="stMetric"] {
+    background: #fff; border: 1px solid #E5E7EB; border-radius: 14px; padding: 14px 18px;
+    box-shadow: 0 1px 2px rgba(16,24,40,.04);
+  }
+  div[data-testid="stMetricLabel"] p {color: #6B7280; font-size: .82rem; text-transform: uppercase; letter-spacing: .04em;}
+  div[data-testid="stMetricValue"] {color: #111827; font-weight: 700;}
+  .chip {
+    display: inline-block; border-radius: 999px; padding: 3px 10px; margin: 0 6px 6px 0;
+    font-size: .82rem; border: 1px solid;
+  }
+  .chip.ok {background: #ECFDF5; border-color: #A7F3D0; color: #065F46;}
+  .chip.fp {background: #FEF2F2; border-color: #FECACA; color: #991B1B;}
+  .chip.miss {background: #FFFBEB; border-color: #FDE68A; color: #92400E;}
+  .section-label {font-weight: 600; color: #374151; margin: .6rem 0 .3rem 0;}
+  .evidence {
+    background: #fff; border: 1px solid #E5E7EB; border-left: 4px solid #4F46E5; border-radius: 10px;
+    padding: 12px 16px; margin-bottom: 10px; font-size: .9rem; line-height: 1.55; color: #1F2937;
+  }
+  .evidence .page {font-size: .75rem; color: #4F46E5; font-weight: 700; letter-spacing: .05em;}
+  .evidence mark {background: #E0E7FF; color: #3730A3; padding: 0 3px; border-radius: 4px;}
+  section[data-testid="stSidebar"] {border-right: 1px solid #E5E7EB;}
+</style>
+""",
+    unsafe_allow_html=True,
+)
+
+st.markdown(
+    """
+<div class="hero">
+  <h1>📑 Annual Report RAG Extractor</h1>
+  <p>Find subsidiaries, step-down subsidiaries, associates and joint ventures in an annual report PDF,
+  with the page each one came from and a score against a hand-checked list.</p>
+  <div class="tags"><span>LangChain</span><span>Gemini / Vertex AI</span><span>BM25 + embeddings</span>
+  <span>Pydantic</span><span>rapidfuzz</span><span>SQLite</span></div>
+</div>
+""",
+    unsafe_allow_html=True,
+)
 
 settings = Settings()
 with st.sidebar:
-    st.header("Settings")
-    method = st.radio("Method", ["rag", "baseline"], index=0 if settings.llm_provider != "none" else 1,
-                      help="rag needs LLM_PROVIDER=gemini (GOOGLE_API_KEY) or vertex (gcloud auth) in .env. "
-                           "baseline is regex only, no key.")
-    settings.retriever = st.selectbox("Retriever", ["bm25", "hybrid"], index=0)
-    settings.top_k = st.slider("Chunks sent to the LLM", 3, 20, settings.top_k)
+    st.markdown("### ⚙️ Settings")
+    method = st.radio(
+        "Method", ["rag", "baseline"], index=0 if settings.llm_provider != "none" else 1,
+        format_func=lambda m: {"rag": "RAG + LLM", "baseline": "Regex baseline"}[m],
+        help="RAG needs LLM_PROVIDER=gemini (GOOGLE_API_KEY) or vertex (gcloud auth) in .env. "
+             "The baseline is regex only and needs no key.",
+    )
+    settings.retriever = st.selectbox("Retriever", ["bm25", "hybrid"], index=0, disabled=method != "rag")
+    settings.top_k = st.slider("Chunks sent to the LLM", 3, 20, settings.top_k, disabled=method != "rag")
+    st.divider()
+    st.markdown(
+        "**How it works**\n\n"
+        "1. Split the PDF into page-tagged chunks\n"
+        "2. Retrieve the chunks about group companies\n"
+        "3. LLM returns validated JSON\n"
+        "4. Drop any name not found in the report\n"
+        "5. Score against the ground truth"
+    )
+    st.caption("All sample reports are fictional companies generated by `scripts/make_sample_reports.py`.")
 
-samples = {"(upload my own)": None}
-companies = {}
-if (DATA / "companies.csv").exists():
-    companies = dict(pd.read_csv(DATA / "companies.csv")[["file", "company"]].values)
-for p in sorted((DATA / "reports").glob("*.pdf")):
-    samples[companies.get(p.name, p.stem)] = p
 
-choice = st.selectbox("Report", list(samples))
-pdf_path, company = samples[choice], choice
-if pdf_path is None:
-    up = st.file_uploader("Annual report PDF", type="pdf")
-    company = st.text_input("Reporting company's legal name", placeholder="e.g. Kestrel Freightways Limited")
-    if up:
-        tmp = Path(tempfile.mkdtemp()) / up.name
-        tmp.write_bytes(up.getvalue())
-        pdf_path = tmp
+@st.cache_data(show_spinner=False)
+def sample_reports() -> dict[str, Path]:
+    names = {}
+    if (DATA / "companies.csv").exists():
+        names = dict(pd.read_csv(DATA / "companies.csv")[["file", "company"]].values)
+    return {names.get(p.name, p.stem): p for p in sorted((DATA / "reports").glob("*.pdf"))}
 
-if pdf_path and company and st.button("Extract", type="primary"):
-    with st.spinner("Reading the report..."):
-        pages = load_pdf(pdf_path, company)
-        retrieved = []
-        try:
-            if method == "rag":
-                from arrag.extractor import RAGExtractor
 
-                entities, retrieved = RAGExtractor(settings).extract_pages(pages, company)
+@st.cache_data(show_spinner=False)
+def truth_table() -> dict[str, list[dict]]:
+    return load_ground_truth(TRUTH) if TRUTH.exists() else {}
+
+
+def chips(names: list[str], kind: str) -> str:
+    return "".join(f'<span class="chip {kind}">{html.escape(n)}</span>' for n in names)
+
+
+def group_graph(company: str, df: pd.DataFrame) -> str:
+    """Graphviz DOT for the group: parent at the root, holdings below, dashed lines for associates and JVs."""
+    def q(s: str) -> str:
+        return '"' + s.replace('"', "'") + '"'
+
+    lines = [
+        "digraph G {", 'rankdir=LR; bgcolor="transparent"; nodesep=0.25; ranksep=0.6;',
+        'node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11, color="#D1D5DB", '
+        'fillcolor="#FFFFFF", fontcolor="#111827"];',
+        'edge [color="#9CA3AF", arrowsize=0.6, fontname="Helvetica", fontsize=9, fontcolor="#6B7280"];',
+        f'{q(company)} [fillcolor="#4F46E5", fontcolor="#FFFFFF", color="#4F46E5", fontsize=12];',
+    ]
+    step_down = df[df.relation == "step_down_subsidiary"]
+    if not step_down.empty:
+        lines.append('"Step-down (via a subsidiary)" [shape=plaintext, style="", fontcolor="#6B7280"];')
+    for _, r in df.iterrows():
+        pct = f"{r.ownership_pct:g}%" if pd.notna(r.ownership_pct) else ""
+        label = f"{r['name']}\\n{RELATION_LABEL[r.relation]}" + (f" · {r.country}" if r.get("country") else "")
+        fill = {"subsidiary": "#EEF2FF", "step_down_subsidiary": "#F5F3FF",
+                "associate": "#F0F9FF", "joint_venture": "#ECFDF5"}[r.relation]
+        lines.append(f'{q(r["name"])} [label={q(label)}, fillcolor="{fill}"];')
+        if r.relation == "step_down_subsidiary":
+            lines.append(f'"Step-down (via a subsidiary)" -> {q(r["name"])} [label="{pct}"];')
+        else:
+            style = "dashed" if r.relation in ("associate", "joint_venture") else "solid"
+            lines.append(f'{q(company)} -> {q(r["name"])} [label="{pct}", style={style}];')
+    if not step_down.empty:
+        lines.append(f'{q(company)} -> "Step-down (via a subsidiary)" [style=dotted];')
+    lines.append("}")
+    return "\n".join(lines)
+
+
+def highlight(text: str, names: list[str]) -> str:
+    out = html.escape(re.sub(r"\s+", " ", text))
+    for n in sorted(names, key=len, reverse=True):
+        out = out.replace(html.escape(n), f"<mark>{html.escape(n)}</mark>")
+    return out
+
+
+tab_extract, tab_bench = st.tabs(["🔎 Extract", "📊 Benchmark on all samples"])
+
+# ---------------------------------------------------------------- Extract
+with tab_extract:
+    samples = sample_reports()
+    left, right = st.columns([3, 1], vertical_alignment="bottom")
+    choice = left.selectbox("Annual report", list(samples) + ["Upload my own PDF"])
+    pdf_path, company = samples.get(choice), choice
+    if choice == "Upload my own PDF":
+        u1, u2 = st.columns(2)
+        up = u1.file_uploader("Annual report PDF", type="pdf")
+        company = u2.text_input("Reporting company's legal name", placeholder="e.g. Kestrel Freightways Limited")
+        if up:
+            tmp = Path(tempfile.mkdtemp()) / up.name
+            tmp.write_bytes(up.getvalue())
+            pdf_path = tmp
+    run = right.button("Extract  →", type="primary", width="stretch", disabled=not (pdf_path and company))
+
+    if run:
+        with st.spinner("Reading the report..."):
+            pages = load_pdf(pdf_path, company)
+            retrieved = []
+            try:
+                if method == "rag":
+                    from arrag.extractor import RAGExtractor
+
+                    entities, retrieved = RAGExtractor(settings).extract_pages(pages, company)
+                else:
+                    entities = extract_baseline(pages, company)
+            except Exception as exc:  # missing key, quota, network
+                st.error(f"Extraction failed: {exc}")
+                st.info("No API key? Switch the method to **Regex baseline** in the sidebar.")
+                st.stop()
+        st.session_state.result = {
+            "company": company, "file": Path(pdf_path).stem, "method": method, "pages": pages,
+            "retrieved": retrieved, "df": pd.DataFrame([e.model_dump() for e in entities]),
+        }
+
+    res = st.session_state.get("result")
+    if res and res["company"] == company:
+        df, pages = res["df"], res["pages"]
+        st.markdown(f"#### {html.escape(company)}")
+        st.caption(f"{len(pages)} pages read · method: {'RAG + LLM' if res['method'] == 'rag' else 'regex baseline'}")
+        if df.empty:
+            st.info("No group companies found.")
+        else:
+            k1, k2, k3, k4 = st.columns(4)
+            k1.metric("Entities found", len(df))
+            k2.metric("Subsidiaries", int(df.relation.isin(["subsidiary", "step_down_subsidiary"]).sum()))
+            k3.metric("Associates / JVs", int(df.relation.isin(["associate", "joint_venture"]).sum()))
+            k4.metric("Verified in text", f"{df.verified.mean():.0%}")
+
+        truth = truth_table().get(company)
+        score = None
+        if truth:
+            score = score_company(company, df.to_dict("records") if not df.empty else [], truth)
+
+        t_ent, t_graph, t_acc, t_ev = st.tabs(["Entities", "Group structure", "Accuracy", "Evidence"])
+        with t_ent:
+            if not df.empty:
+                view = df.assign(relation=df.relation.map(RELATION_LABEL), country=df.country.fillna("—"))
+                st.dataframe(
+                    view[["name", "relation", "country", "ownership_pct", "page", "verified"]],
+                    hide_index=True, width="stretch",
+                    column_config={
+                        "name": st.column_config.TextColumn("Entity", width="large"),
+                        "relation": "Relation",
+                        "country": "Country",
+                        "ownership_pct": st.column_config.ProgressColumn(
+                            "Ownership", min_value=0, max_value=100, format="%.0f%%"),
+                        "page": st.column_config.NumberColumn("Page", format="p. %d"),
+                        "verified": st.column_config.CheckboxColumn("Verified"),
+                    },
+                )
+                st.download_button("⬇ Download CSV", df.to_csv(index=False), file_name=f"{res['file']}_entities.csv")
+        with t_graph:
+            if not df.empty:
+                st.graphviz_chart(group_graph(company, df), width="stretch")
+                st.caption("Solid line: subsidiary · dashed: associate or joint venture · labels show % held.")
+        with t_acc:
+            if score is None:
+                st.info("No hand-checked list for this report, so it can't be scored. "
+                        "Add rows to `data/ground_truth/subsidiaries.csv` to score it.")
             else:
-                entities = extract_baseline(pages, company)
-        except Exception as exc:  # missing key, quota, network
-            st.error(f"Extraction failed: {exc}")
-            st.stop()
-
-    df = pd.DataFrame([e.model_dump() for e in entities])
-    st.subheader(f"{len(df)} related entities across {len(pages)} pages")
-    if df.empty:
-        st.info("Nothing found.")
+                a1, a2, a3, a4 = st.columns(4)
+                a1.metric("Precision", f"{score.precision:.0%}")
+                a2.metric("Recall", f"{score.recall:.0%}")
+                a3.metric("F1", f"{score.f1:.0%}")
+                a4.metric("Relation accuracy", f"{score.relation_accuracy:.0%}")
+                hits = [n for n in df.name] if not df.empty else []
+                hits = [n for n in hits if n not in score.false_positives]
+                st.markdown('<div class="section-label">✅ Correct</div>' + chips(hits, "ok"), unsafe_allow_html=True)
+                if score.false_positives:
+                    st.markdown('<div class="section-label">❌ Not group companies (customers, vendors, partners, '
+                                'divested)</div>' + chips(score.false_positives, "fp"), unsafe_allow_html=True)
+                if score.missed:
+                    st.markdown('<div class="section-label">⚠️ Missed</div>' + chips(score.missed, "miss"),
+                                unsafe_allow_html=True)
+        with t_ev:
+            names = list(df.name) if not df.empty else []
+            if res["retrieved"]:
+                st.caption(f"The {len(res['retrieved'])} chunks the LLM read, with extracted names highlighted.")
+                blocks = [(c.metadata["page"], c.page_content) for c in res["retrieved"]]
+            else:
+                used = sorted(set(df.page.dropna().astype(int))) if not df.empty else []
+                st.caption("Pages the entities were found on, with extracted names highlighted.")
+                blocks = [(p.metadata["page"], p.page_content) for p in pages if p.metadata["page"] in used]
+            for page, text in blocks:
+                st.markdown(f'<div class="evidence"><div class="page">PAGE {page}</div>{highlight(text, names)}</div>',
+                            unsafe_allow_html=True)
     else:
-        c1, c2, c3 = st.columns(3)
-        c1.metric("Subsidiaries", int(df.relation.isin(["subsidiary", "step_down_subsidiary"]).sum()))
-        c2.metric("Associates / JVs", int(df.relation.isin(["associate", "joint_venture"]).sum()))
-        c3.metric("Verified in text", f"{df.verified.mean():.0%}")
-        st.dataframe(df, width="stretch", hide_index=True)
-        st.download_button("Download CSV", df.to_csv(index=False), file_name=f"{Path(pdf_path).stem}_entities.csv")
+        st.markdown("")
+        st.info("Pick one of the six sample reports (or upload your own) and press **Extract**. "
+                "No API key? Choose **Regex baseline** in the sidebar.")
 
-    if TRUTH.exists():
-        truth = load_ground_truth(TRUTH)
-        if company in truth:
-            s = score_company(company, df.to_dict("records") if not df.empty else [], truth[company])
-            st.subheader("Accuracy against the hand-checked list")
-            m1, m2, m3, m4 = st.columns(4)
-            m1.metric("Precision", f"{s.precision:.0%}")
-            m2.metric("Recall", f"{s.recall:.0%}")
-            m3.metric("F1", f"{s.f1:.0%}")
-            m4.metric("Relation accuracy", f"{s.relation_accuracy:.0%}")
-            if s.false_positives:
-                st.warning("Not actually group companies: " + ", ".join(s.false_positives))
-            if s.missed:
-                st.warning("Missed: " + ", ".join(s.missed))
+# ---------------------------------------------------------------- Benchmark
+with tab_bench:
+    st.markdown("#### Regex baseline on all sample reports")
+    st.caption("Runs live, no API key needed. Each sample hides traps: customers, vendors, lenders, JV partners "
+               "and companies sold or merged during the year.")
 
-    if retrieved:
-        with st.expander(f"Evidence: the {len(retrieved)} chunks the LLM read"):
-            for c in retrieved:
-                st.markdown(f"**Page {c.metadata['page']}**")
-                st.text(c.page_content)
+    @st.cache_data(show_spinner="Scoring every sample report...")
+    def benchmark() -> tuple[pd.DataFrame, dict]:
+        truth = truth_table()
+        scores = []
+        for company, path in sample_reports().items():
+            if company in truth:
+                ents = extract_baseline(load_pdf(path, company), company)
+                scores.append(score_company(company, [e.model_dump() for e in ents], truth[company]))
+        rows = pd.DataFrame([s.as_row() for s in scores])
+        return rows, overall(scores).as_row()
+
+    rows, total = benchmark()
+    if rows.empty:
+        st.info("No sample reports with ground truth found. Run `python scripts/make_sample_reports.py`.")
+    else:
+        b1, b2, b3, b4 = st.columns(4)
+        b1.metric("Precision", f"{total['precision']:.0%}")
+        b2.metric("Recall", f"{total['recall']:.0%}")
+        b3.metric("F1", f"{total['f1']:.0%}")
+        b4.metric("Relation accuracy", f"{total['relation_accuracy']:.0%}")
+
+        base = alt.Chart(rows).encode(
+            x=alt.X("f1:Q", title="F1 score", scale=alt.Scale(domain=[0, 1]), axis=alt.Axis(format="%", grid=True)),
+            y=alt.Y("company:N", sort="-x", title=None),
+        )
+        labels = base.mark_text(align="left", dx=6, color="#374151", fontSize=12).encode(
+            text=alt.Text("f1:Q", format=".0%"))
+        bars = (
+            base
+            .mark_bar(color="#4F46E5", cornerRadiusEnd=4, height=18)
+            .encode(
+                tooltip=[alt.Tooltip("company:N", title="Company"),
+                         alt.Tooltip("precision:Q", format=".0%", title="Precision"),
+                         alt.Tooltip("recall:Q", format=".0%", title="Recall"),
+                         alt.Tooltip("f1:Q", format=".0%", title="F1")],
+            )
+        )
+        chart = (
+            (bars + labels)
+            .properties(height=46 * len(rows))
+            .configure_axis(labelColor="#374151", titleColor="#6B7280", gridColor="#EEF0F4", domain=False,
+                            tickColor="#EEF0F4", labelLimit=320)
+            .configure_view(stroke=None)
+        )
+        st.altair_chart(chart, width="stretch")
+        st.dataframe(
+            rows, hide_index=True, width="stretch",
+            column_config={
+                "company": st.column_config.TextColumn("Company", width="large"),
+                "tp": "TP", "fp": "FP", "fn": "FN",
+                **{c: st.column_config.ProgressColumn(c.replace("_", " ").capitalize(), min_value=0, max_value=1,
+                                                      format="percent")
+                   for c in ["precision", "recall", "f1", "relation_accuracy"]},
+            },
+        )
+        st.caption("The baseline's recall is high but its precision is low: it can't tell a subsidiary from a "
+                   "customer named in the same sentence. That gap is what the RAG + LLM method is measured on.")

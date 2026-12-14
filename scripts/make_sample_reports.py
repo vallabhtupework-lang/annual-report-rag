@@ -1,4 +1,4 @@
-"""Generate two small FICTIONAL annual reports (PDF) plus their ground truth, for demos and tests.
+"""Generate six small FICTIONAL annual reports (PDF) plus their ground truth, for demos and tests.
 
 All companies here are invented. Each report hides its group structure the way real reports do:
 a narrative in the Board's report, an AOC-1 style table, and distractors (customers, vendors, the
@@ -12,6 +12,7 @@ from __future__ import annotations
 import csv
 import sys
 from pathlib import Path
+from xml.sax.saxutils import escape
 
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import getSampleStyleSheet
@@ -93,6 +94,151 @@ REPORTS = [
             ("Deccan Cold Storage Limited", "associate", "India", 35),
         ],
     },
+    {
+        "file": "aravalli_steel_works_2025.pdf",
+        "company": "Aravalli Steel Works Limited",
+        "pages": [
+            ("Chairman's Statement", FILLER * 4 + "Crude steel output crossed two million tonnes for the first time."),
+            ("Corporate Information",
+             "Promoter and holding company: Aravalli Holdings Private Limited, which holds 58% of the Company. "
+             "Bankers: State Bank of India and Western Commercial Bank Limited. "
+             "Registrar and share transfer agent: Linkwell Registry Services Private Limited."),
+            ("Board's Report: Subsidiaries, Joint Ventures and Associate Companies",
+             "The Company has four subsidiaries: Aravalli Wires Private Limited (100%), Aravalli Mining Limited (90%), "
+             "Aravalli Steel Europe GmbH (Germany, 100%) and Aravalli Coke Private Limited (51%). "
+             "Aravalli Steel Europe GmbH holds 100% of Aravalli Distribution B.V. in the Netherlands, which is "
+             "therefore a step-down subsidiary. The Company has a 50% joint venture, Aravalli-Kobe Coatings "
+             "Private Limited, with Kobe Surface Technologies Corporation of Japan, and holds 30% in Mewar Slag "
+             "Recycling Limited, an associate. Pursuant to a scheme of amalgamation, Aravalli Pipes Limited, "
+             "formerly a subsidiary, merged into the Company with effect from 1 April 2024. Iron ore was "
+             "sourced mainly from Deccan Minerals Corporation under a long-term contract."),
+            ("Form AOC-1", None),
+            ("Independent Auditor's Report",
+             "We, Kulkarni Shah & Co., Chartered Accountants, have audited the consolidated financial statements "
+             "of Aravalli Steel Works Limited, its subsidiaries, joint venture and associate. " + FILLER * 2),
+        ],
+        "aoc1": [
+            ["Name", "Nature", "Country", "Holding"],
+            ["Aravalli Wires Private Limited", "Subsidiary", "India", "100%"],
+            ["Aravalli Mining Limited", "Subsidiary", "India", "90%"],
+            ["Aravalli Steel Europe GmbH", "Subsidiary", "Germany", "100%"],
+            ["Aravalli Coke Private Limited", "Subsidiary", "India", "51%"],
+            ["Aravalli Distribution B.V.", "Step-down subsidiary", "Netherlands", "100%"],
+            ["Aravalli-Kobe Coatings Private Limited", "Joint venture", "India", "50%"],
+            ["Mewar Slag Recycling Limited", "Associate", "India", "30%"],
+        ],
+        "truth": [
+            ("Aravalli Wires Private Limited", "subsidiary", "India", 100),
+            ("Aravalli Mining Limited", "subsidiary", "India", 90),
+            ("Aravalli Steel Europe GmbH", "subsidiary", "Germany", 100),
+            ("Aravalli Coke Private Limited", "subsidiary", "India", 51),
+            ("Aravalli Distribution B.V.", "step_down_subsidiary", "Netherlands", 100),
+            ("Aravalli-Kobe Coatings Private Limited", "joint_venture", "India", 50),
+            ("Mewar Slag Recycling Limited", "associate", "India", 30),
+        ],
+    },
+    {
+        "file": "saffron_health_sciences_2025.pdf",
+        "company": "Saffron Health Sciences Limited",
+        "pages": [
+            ("Managing Director's Review", FILLER * 4 + "Two new molecules entered Phase II trials."),
+            ("Research and Development", FILLER * 3 +
+             "Clinical trials were run with Veritas Clinical Research Private Limited, and the oncology portfolio "
+             "is in-licensed from Helix Biologics Inc."),
+            ("Board's Report: Group Companies",
+             "Saffron Pharma Inc. (USA) and Saffron Life Sciences UK Ltd. (United Kingdom) are wholly owned "
+             "subsidiaries of the Company. Saffron Pharma Inc. owns 100% of Saffron Generics LLC, a step-down "
+             "subsidiary in the USA. In India, the Company holds 80% of Saffron Diagnostics Private Limited. "
+             "The Company has a 40% stake in Sahyadri API Limited, an associate, and a 50:50 joint venture "
+             "with Medinova Healthcare Limited named Saffron Medinova Biotech Private Limited. "
+             "Lifeline Distributors Private Limited remained the Company's largest distribution partner."),
+            ("Note 44: Interests in other entities", None),
+        ],
+        "aoc1": [
+            ["Entity", "Relationship", "Country", "Ownership"],
+            ["Saffron Pharma Inc.", "Subsidiary", "USA", "100%"],
+            ["Saffron Life Sciences UK Ltd.", "Subsidiary", "United Kingdom", "100%"],
+            ["Saffron Diagnostics Private Limited", "Subsidiary", "India", "80%"],
+            ["Saffron Generics LLC", "Step-down subsidiary", "USA", "100%"],
+            ["Sahyadri API Limited", "Associate", "India", "40%"],
+            ["Saffron Medinova Biotech Private Limited", "Joint venture", "India", "50%"],
+        ],
+        "truth": [
+            ("Saffron Pharma Inc.", "subsidiary", "USA", 100),
+            ("Saffron Life Sciences UK Ltd.", "subsidiary", "United Kingdom", 100),
+            ("Saffron Diagnostics Private Limited", "subsidiary", "India", 80),
+            ("Saffron Generics LLC", "step_down_subsidiary", "USA", 100),
+            ("Sahyadri API Limited", "associate", "India", 40),
+            ("Saffron Medinova Biotech Private Limited", "joint_venture", "India", 50),
+        ],
+    },
+    {
+        "file": "coralbay_digital_2025.pdf",
+        "company": "Coralbay Digital Solutions Limited",
+        "pages": [
+            ("CEO's Letter", FILLER * 3 + "Our cloud and data practice grew fastest this year."),
+            ("Clients and Partnerships",
+             "Large deals this year included programmes for Northwind Insurance Inc. and Altamira Bank PLC. "
+             "We are a strategic partner of Stratus Cloud Corporation."),
+            ("Board's Report: Subsidiaries",
+             "Coralbay Digital Inc. (USA), Coralbay Technologies Pte. Ltd. (Singapore) and Coralbay Polska "
+             "Sp. z o.o. (Poland) are wholly owned subsidiaries. Coralbay Digital Inc. acquired 100% of "
+             "Brightlane Analytics LLC on 15 July 2024, which became a step-down subsidiary. The Company also "
+             "holds 49% in Konkan Data Centres Limited, an associate. During the year Coralbay BPO Services "
+             "Private Limited was struck off and ceased to be a subsidiary."),
+            ("Form AOC-1", None),
+        ],
+        "aoc1": [
+            ["Name of the entity", "Country", "% of shares held"],
+            ["Coralbay Digital Inc.", "USA", "100%"],
+            ["Coralbay Technologies Pte. Ltd.", "Singapore", "100%"],
+            ["Coralbay Polska Sp. z o.o.", "Poland", "100%"],
+            ["Brightlane Analytics LLC", "USA", "100%"],
+        ],
+        "truth": [
+            ("Coralbay Digital Inc.", "subsidiary", "USA", 100),
+            ("Coralbay Technologies Pte. Ltd.", "subsidiary", "Singapore", 100),
+            ("Coralbay Polska Sp. z o.o.", "subsidiary", "Poland", 100),
+            ("Brightlane Analytics LLC", "step_down_subsidiary", "USA", 100),
+            ("Konkan Data Centres Limited", "associate", "India", 49),
+        ],
+    },
+    {
+        "file": "monsoon_power_infra_2025.pdf",
+        "company": "Monsoon Power & Infra Limited",
+        "pages": [
+            ("Chairman's Message", FILLER * 4 + "We commissioned 450 MW of new solar capacity."),
+            ("Projects Review", FILLER * 2 +
+             "The EPC contract for the Bikaner solar park was awarded to Suryatej Engineering Limited. "
+             "Turbines for the wind portfolio were supplied by Vayu Turbines Private Limited."),
+            ("Board's Report: Subsidiaries, Associates and Joint Ventures",
+             "The Company develops projects through special purpose vehicles. As on 31 March 2025 its "
+             "subsidiaries were Monsoon Solar One Private Limited (100%), Monsoon Wind Energy Private Limited "
+             "(100%) and Monsoon Transmission Limited (74%). Monsoon Transmission Limited holds 100% of "
+             "Monsoon Green Grid Private Limited, a step-down subsidiary. The Company holds 26% in Bhoomi Hydro "
+             "Power Limited, an associate, and 50% in Monsoon-Tidal Ports Private Limited, a joint venture with "
+             "Tidal Marine Holdings PLC. Project finance was provided by Infrastructure Lending Corporation "
+             "Limited."),
+            ("Statement under Section 129(3): Form AOC-1", None),
+        ],
+        "aoc1": [
+            ["Name", "Relationship", "Country", "Holding"],
+            ["Monsoon Solar One Private Limited", "Subsidiary", "India", "100%"],
+            ["Monsoon Wind Energy Private Limited", "Subsidiary", "India", "100%"],
+            ["Monsoon Transmission Limited", "Subsidiary", "India", "74%"],
+            ["Monsoon Green Grid Private Limited", "Step-down subsidiary", "India", "100%"],
+            ["Bhoomi Hydro Power Limited", "Associate", "India", "26%"],
+            ["Monsoon-Tidal Ports Private Limited", "Joint venture", "India", "50%"],
+        ],
+        "truth": [
+            ("Monsoon Solar One Private Limited", "subsidiary", "India", 100),
+            ("Monsoon Wind Energy Private Limited", "subsidiary", "India", 100),
+            ("Monsoon Transmission Limited", "subsidiary", "India", 74),
+            ("Monsoon Green Grid Private Limited", "step_down_subsidiary", "India", 100),
+            ("Bhoomi Hydro Power Limited", "associate", "India", 26),
+            ("Monsoon-Tidal Ports Private Limited", "joint_venture", "India", 50),
+        ],
+    },
 ]
 
 
@@ -100,16 +246,16 @@ def build(out_dir: Path, truth_path: Path, companies_path: Path) -> None:
     styles = getSampleStyleSheet()
     out_dir.mkdir(parents=True, exist_ok=True)
     for r in REPORTS:
-        story = [Paragraph(f"{r['company']}: Annual Report 2024-25 (FICTIONAL SAMPLE)", styles["Title"])]
+        story = [Paragraph(f"{escape(r['company'])}: Annual Report 2024-25 (FICTIONAL SAMPLE)", styles["Title"])]
         for i, (heading, body) in enumerate(r["pages"]):
             if i:
                 story.append(PageBreak())
-            story.append(Paragraph(heading, styles["Heading2"]))
+            story.append(Paragraph(escape(heading), styles["Heading2"]))
             story.append(Spacer(1, 8))
             if body is None:
                 story.append(Table(r["aoc1"]))
             else:
-                story.append(Paragraph(body, styles["BodyText"]))
+                story.append(Paragraph(escape(body), styles["BodyText"]))
         SimpleDocTemplate(str(out_dir / r["file"]), pagesize=A4).build(story)
 
     truth_path.parent.mkdir(parents=True, exist_ok=True)

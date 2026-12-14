@@ -90,3 +90,14 @@ def test_cli_run_writes_csv_sqlite_and_scores(data, tmp_path):
     assert (tmp_path / "entities_baseline.csv").exists()
     assert (tmp_path / "results.db").exists()
     assert report["scores"][-1]["company"] == "ALL"
+
+
+def test_every_sample_report_has_ground_truth(data):
+    truth = load_ground_truth(data / "truth.csv")
+    pdfs = sorted((data / "reports").glob("*.pdf"))
+    assert len(pdfs) == len(make_sample_reports.REPORTS) == 6
+    for r in make_sample_reports.REPORTS:
+        assert len(truth[r["company"]]) == len(r["truth"])
+        text = " ".join(p.page_content for p in load_pdf(data / "reports" / r["file"], r["company"]))
+        for name, *_ in r["truth"]:
+            assert normalize_name(name.split()[0]) in normalize_name(text)

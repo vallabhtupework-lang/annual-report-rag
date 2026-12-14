@@ -9,6 +9,27 @@ notes to the consolidated accounts), next to customers, vendors and auditors who
 Finding them by hand is slow; finding them by keyword is noisy. This project shows how far an LLM with the
 right retrieval and checks gets you, with numbers.
 
+![Extracted entities for a sample report](docs/screenshots/entities.png)
+
+<table>
+<tr>
+<td><img src="docs/screenshots/group_structure.png" alt="Group structure diagram"></td>
+<td><img src="docs/screenshots/accuracy.png" alt="Accuracy against the hand-checked list"></td>
+</tr>
+<tr>
+<td align="center"><b>Group structure</b>: parent, subsidiaries, step-downs, associates and JVs</td>
+<td align="center"><b>Accuracy</b>: correct, false positives and misses vs the ground truth</td>
+</tr>
+<tr>
+<td><img src="docs/screenshots/evidence.png" alt="Evidence with highlighted names"></td>
+<td><img src="docs/screenshots/benchmark.png" alt="Benchmark across all sample reports"></td>
+</tr>
+<tr>
+<td align="center"><b>Evidence</b>: the source text, with every extracted name highlighted</td>
+<td align="center"><b>Benchmark</b>: scores across all six sample reports</td>
+</tr>
+</table>
+
 ## How it works
 
 ```
@@ -31,7 +52,7 @@ PDF ──► page text (pypdf) ──► chunks ──► retriever ──► t
 | Baseline | `src/arrag/baseline.py` | Regex for legal-entity names near "subsidiary / associate / JV", no LLM |
 | Evaluate | `src/arrag/evaluate.py` | Fuzzy name matching (rapidfuzz) after normalising "Pvt. Ltd." → "Private Limited" etc. |
 | Store | `src/arrag/store.py`, `sql/analysis.sql` | Runs, entities and scores in SQLite, with SQL for comparison and data-quality checks |
-| Demo | `app.py` | Streamlit app: upload a PDF, see the entities, their pages, the evidence and the score |
+| Demo | `app.py` | Streamlit app: pick a sample or upload a PDF; entities, group-structure diagram, accuracy, evidence and a benchmark across all samples |
 
 ## Quick start
 
@@ -40,7 +61,7 @@ python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\act
 pip install -r requirements.txt
 cp .env.example .env        # add GOOGLE_API_KEY (free key from Google AI Studio), or set LLM_PROVIDER=vertex
 
-python scripts/make_sample_reports.py               # two small fictional reports + ground truth
+python scripts/make_sample_reports.py               # six small fictional reports + ground truth
 
 # Rule-based baseline (no key needed)
 PYTHONPATH=src python -m arrag extract data/reports/*.pdf --method baseline --truth data/ground_truth/subsidiaries.csv
@@ -54,18 +75,43 @@ pytest -q                                           # tests (no key needed: the 
 
 On Windows PowerShell, set the path with `$env:PYTHONPATH="src"` first.
 
+## Sample reports
+
+Six fictional annual reports across sectors, each with a hand-checked list of its group companies
+(35 in total) and traps that a keyword search falls for:
+
+| Report | Sector | Group companies | Traps hidden in the text |
+|---|---|---|---|
+| Kestrel Freightways | Logistics | 6 | customer, vehicle lessor, JV partner, name without a standard suffix (FZE) |
+| Nimbus Agro Foods | Food | 5 | two vendors, a subsidiary sold during the year, an Indonesian "PT" name |
+| Aravalli Steel Works | Steel | 7 | promoter holding company, bankers, iron-ore supplier, a subsidiary merged into the parent |
+| Saffron Health Sciences | Pharma | 6 | clinical research partner, licensor, distributor, JV partner |
+| Coralbay Digital Solutions | IT services | 5 | clients, a cloud partner, a struck-off subsidiary, a Polish "Sp. z o.o." name |
+| Monsoon Power & Infra | Renewables | 6 | EPC contractor, turbine supplier, lender, JV partner |
+
 ## Results
 
-On the two fictional sample reports (11 group companies, plus customers, vendors and a divested company as traps):
+Regex baseline on all six reports (full output in [`examples/`](examples/)):
+
+| Report | Precision | Recall | F1 |
+|---|---|---|---|
+| Kestrel Freightways | 0.62 | 0.83 | 0.71 |
+| Nimbus Agro Foods | 0.57 | 0.80 | 0.67 |
+| Aravalli Steel Works | 0.64 | 1.00 | 0.78 |
+| Saffron Health Sciences | 0.67 | 1.00 | 0.80 |
+| Coralbay Digital Solutions | 0.67 | 0.80 | 0.73 |
+| Monsoon Power & Infra | 0.67 | 1.00 | 0.80 |
+| **All** | **0.64** | **0.91** | **0.75** |
 
 | Method | Precision | Recall | F1 | Relation accuracy |
 |---|---|---|---|---|
-| Regex baseline | 0.60 | 0.82 | 0.69 | 1.00 |
+| Regex baseline | 0.64 | 0.91 | 0.75 | 0.97 |
 | RAG (Gemini) | _run it_ | _run it_ | _run it_ | _run it_ |
 
-The baseline picks up the customer, the vendor, the JV partner and the company sold during the year as
-"subsidiaries", and misses names without a standard suffix like "Kestrel Logistics FZE". That is the gap
-the LLM is there to close. Fill in the RAG row after your first run (`outputs/scores_rag.json`).
+The baseline finds nearly every group company but also picks up the customers, vendors, lenders,
+JV partners and divested companies named in the same sentences, and stray table headings. Its recall
+is high and its precision is low. That is the gap the LLM is there to close. Fill in the RAG row after
+your first run (`outputs/scores_rag.json`).
 
 ## Using real annual reports
 
