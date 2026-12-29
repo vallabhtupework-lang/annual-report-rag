@@ -7,7 +7,7 @@ from langchain_core.output_parsers import PydanticOutputParser, StrOutputParser
 from langchain_core.prompts import ChatPromptTemplate
 
 from .checks import MalformedAnswer, check, parse_records, read_answer
-from .config import Settings
+from .config import Settings, gemini_api_key
 from .loaders import chunk_documents, load_pdf
 from .normalize import dedupe, normalize_name
 from .retrieval import Retriever
@@ -58,6 +58,10 @@ def _not_extracted(list_pages: list[list[Document]], entities: list[Entity], com
     return missing
 
 
+MISSING_KEY = ("Gemini API key is missing. Set GOOGLE_API_KEY in a .env file, "
+               "or switch Method to Regex baseline.")
+
+
 def get_chat_model(settings: Settings):
     if settings.llm_provider == "vertex":
         from langchain_google_vertexai import ChatVertexAI
@@ -65,9 +69,12 @@ def get_chat_model(settings: Settings):
         return ChatVertexAI(model=settings.llm_model, temperature=settings.temperature,
                             project=settings.gcp_project or None, location=settings.gcp_location)
     if settings.llm_provider == "gemini":
+        key = gemini_api_key()
+        if not key:
+            raise ValueError(MISSING_KEY)
         from langchain_google_genai import ChatGoogleGenerativeAI
 
-        return ChatGoogleGenerativeAI(model=settings.llm_model, temperature=settings.temperature)
+        return ChatGoogleGenerativeAI(model=settings.llm_model, temperature=settings.temperature, api_key=key)
     raise ValueError(f"No chat model for LLM_PROVIDER={settings.llm_provider!r}; use the baseline extractor instead")
 
 

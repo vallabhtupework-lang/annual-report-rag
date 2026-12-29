@@ -45,3 +45,21 @@ class Settings:
             raise ValueError("BATCH_CHARS must be at least 1.")
         if self.chunk_size < 1 or not 0 <= self.chunk_overlap < self.chunk_size:
             raise ValueError("CHUNK_SIZE must be positive and CHUNK_OVERLAP smaller than CHUNK_SIZE.")
+
+
+def gemini_api_key() -> str:
+    """The first usable key from the environment, or "". The .env.example placeholder does not count."""
+    for name in ("GOOGLE_API_KEY", "GEMINI_API_KEY"):
+        value = os.environ.get(name, "").strip().strip("\"'")
+        if value and value != "your-ai-studio-key":
+            return value
+    return ""
+
+
+def rag_configured(settings: Settings) -> bool:
+    """Whether RAG has credentials to try. It does not check that they are accepted."""
+    if settings.llm_provider == "gemini":
+        return bool(gemini_api_key())
+    if settings.llm_provider == "vertex":
+        return bool(settings.gcp_project or os.environ.get("GOOGLE_APPLICATION_CREDENTIALS", "").strip())
+    return False
