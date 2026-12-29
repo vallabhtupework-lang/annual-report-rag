@@ -41,7 +41,7 @@ PDF ──► page text (pypdf) ──► chunks ──► retriever ──► t
                                           BM25 or                       Pydantic schema
                                           BM25 + embeddings (RRF)                │
                                                                                  ▼
-                       SQLite + CSV ◄── dedupe ◄── hallucination guard (name must appear in the report)
+                       SQLite + CSV ◄── checks (evidence, name, percentage, relation) ◄── dedupe
                             │
                             ▼
               precision / recall / F1 vs ground truth, RAG vs regex baseline (sql/analysis.sql)
@@ -51,8 +51,8 @@ PDF ──► page text (pypdf) ──► chunks ──► retriever ──► t
 |---|---|---|
 | Load and chunk | `src/arrag/loaders.py` | Page-level text with page numbers kept for citations |
 | Retrieve | `src/arrag/retrieval.py` | Five subsidiary-focused queries, BM25 offline or hybrid with embeddings, fused with Reciprocal Rank Fusion |
-| Extract | `src/arrag/extractor.py` | Prompted LLM returns name, relation, country, ownership %, page as validated JSON |
-| Verify | `src/arrag/extractor.py` | Flags any name the LLM returns that is not in the report text |
+| Extract | `src/arrag/extractor.py` | Prompted LLM returns name, relation, country, ownership %, parent, page and the supporting line as JSON |
+| Check | `src/arrag/checks.py` | Validates record by record. Names not in the report are rejected; records whose quoted line does not back the name, percentage or relationship are marked for review |
 | Baseline | `src/arrag/baseline.py` | Regex for legal-entity names near "subsidiary / associate / JV", no LLM |
 | Evaluate | `src/arrag/evaluate.py` | Fuzzy name matching (rapidfuzz) after normalising "Pvt. Ltd." → "Private Limited" etc. |
 | Store | `src/arrag/store.py`, `sql/analysis.sql` | Runs, entities and scores in SQLite, with SQL for comparison and data-quality checks |
@@ -125,7 +125,7 @@ your first run (`outputs/scores_rag.json`).
    `data/ground_truth/subsidiaries.csv` (`company,entity_name,relation,country,ownership_pct`).
 4. Run both methods with `--truth` and compare with `sql/analysis.sql`.
 
-Tip: for very long reports, raise `TOP_K` or switch `RETRIEVER=hybrid`; long AOC-1 tables span several chunks.
+Long group lists: the pages under a heading such as "List of subsidiaries" or "AOC-1" are read in full, in batches (`FULL_LISTS`, `BATCH_CHARS`), and names on those pages that the model left out are listed for you to check. This has been tested on made-up reports only. Tables with company names running across the top, and lists without a recognised heading, can still be missed.
 
 ## What I'd do next
 
