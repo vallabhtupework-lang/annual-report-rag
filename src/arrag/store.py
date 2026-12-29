@@ -24,7 +24,10 @@ CREATE TABLE IF NOT EXISTS entities (
     country       TEXT,
     ownership_pct REAL,
     page          INTEGER,
-    verified      INTEGER NOT NULL
+    verified      INTEGER NOT NULL,
+    parent        TEXT,
+    evidence      TEXT,
+    review_notes  TEXT
 );
 CREATE TABLE IF NOT EXISTS scores (
     run_id            INTEGER NOT NULL REFERENCES runs(run_id),
@@ -40,6 +43,12 @@ class Store:
         Path(path).parent.mkdir(parents=True, exist_ok=True)
         self.conn = sqlite3.connect(str(path))
         self.conn.executescript(SCHEMA)
+        # A results.db from an earlier version lacks the newer columns.
+        existing = {row[1] for row in self.conn.execute("PRAGMA table_info(entities)")}
+        for column in ("parent", "evidence", "review_notes"):
+            if column not in existing:
+                self.conn.execute(f"ALTER TABLE entities ADD COLUMN {column} TEXT")
+        self.conn.commit()
 
     def start_run(self, method: str, model: str | None) -> int:
         cur = self.conn.execute(
@@ -51,8 +60,10 @@ class Store:
 
     def add_entities(self, run_id: int, company: str, source_file: str, entities: list[Entity]) -> None:
         self.conn.executemany(
-            "INSERT INTO entities VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            [(run_id, company, source_file, e.name, e.relation, e.country, e.ownership_pct, e.page, int(e.verified))
+            "INSERT INTO entities (run_id, company, source_file, entity_name, relation, country, ownership_pct, "
+            "page, verified, parent, evidence, review_notes) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            [(run_id, company, source_file, e.name, e.relation, e.country, e.ownership_pct, e.page, int(e.verified),
+              e.parent, e.evidence, "; ".join(e.review_notes))
              for e in entities],
         )
         self.conn.commit()

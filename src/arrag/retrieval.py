@@ -61,6 +61,10 @@ class Retriever:
             return []
         queries = queries or SUBSIDIARY_QUERIES
         top_k = top_k or self.settings.top_k
+        # Nothing to choose between. BM25 also scores zero or below on one or two chunks,
+        # which used to leave short documents with no context at all.
+        if len(self.chunks) <= top_k:
+            return list(self.chunks)
         rankings = [self._bm25_rank(q) for q in queries]
         if self._vectors is not None:
             rankings += [self._vector_rank(q) for q in queries]

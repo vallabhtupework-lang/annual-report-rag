@@ -89,12 +89,14 @@ def extract_baseline(pages: list[Document], company: str) -> list[Entity]:
                 name = _HEADER_WORDS.sub("", name)
                 if normalize_name(name) in ("", own):
                     continue
+                pct = _nearest_pct(sentence, m.start(), m.end())
                 out.append(Entity(
                     name=name,
                     relation=_relation(sentence, m.start(), m.end()),
-                    ownership_pct=_nearest_pct(sentence, m.start(), m.end()),
+                    ownership_pct=pct if pct is not None and pct <= 100 else None,
+                    evidence=sentence,
                     page=page.metadata.get("page"),
-                    verified=True,
+                    review_notes=["regex match, not checked"],
                     method="baseline",
                 ))
     return dedupe(out)

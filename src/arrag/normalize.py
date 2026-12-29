@@ -41,8 +41,17 @@ def dedupe(entities, key=lambda e: normalize_name(e.name)):
             seen[k] = e
             continue
         kept = seen[k]
-        for attr in ("country", "ownership_pct", "page"):
+        # Keep the first answer, but never hide that the report (or the model) said something else.
+        for attr in ("relation", "ownership_pct", "parent"):
+            old, new = getattr(kept, attr, None), getattr(e, attr, None)
+            if old is not None and new is not None and old != new:
+                if attr == "parent" and normalize_name(old) == normalize_name(new):
+                    continue
+                note = f"duplicate disagrees on {attr}: {new}"
+                if note not in kept.review_notes:
+                    kept.review_notes.append(note)
+                kept.verified = False
+        for attr in ("country", "ownership_pct", "page", "parent", "evidence"):
             if getattr(kept, attr, None) is None and getattr(e, attr, None) is not None:
                 setattr(kept, attr, getattr(e, attr))
-        kept.verified = kept.verified or e.verified
     return list(seen.values())
