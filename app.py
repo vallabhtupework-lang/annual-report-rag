@@ -19,7 +19,7 @@ import streamlit as st
 sys.path.insert(0, str(Path(__file__).parent / "src"))
 
 from arrag.baseline import extract_baseline  # noqa: E402
-from arrag.config import Settings  # noqa: E402
+from arrag.config import Settings, rag_configured  # noqa: E402
 from arrag.evaluate import load_ground_truth, overall, score_company  # noqa: E402
 from arrag.loaders import load_pdf  # noqa: E402
 
@@ -99,14 +99,17 @@ st.markdown(
 )
 
 settings = Settings()
+rag_ready = rag_configured(settings)
 with st.sidebar:
     st.markdown("### Settings")
     method = st.radio(
-        "Method", ["rag", "baseline"], index=0 if settings.llm_provider != "none" else 1,
+        "Method", ["rag", "baseline"], index=0 if rag_ready else 1,
         format_func=lambda m: {"rag": "RAG + LLM", "baseline": "Regex baseline"}[m],
         help="RAG needs LLM_PROVIDER=gemini (GOOGLE_API_KEY) or vertex (gcloud auth) in .env. "
              "The baseline is regex only and needs no key.",
     )
+    if not rag_ready:
+        st.caption("No Gemini credentials found, so the Regex baseline is selected.")
     settings.retriever = st.selectbox("Retriever", ["bm25", "hybrid"], index=0, disabled=method != "rag")
     settings.top_k = st.slider("Chunks sent to the LLM", 3, 20, min(max(settings.top_k, 3), 20), disabled=method != "rag")
     st.divider()
