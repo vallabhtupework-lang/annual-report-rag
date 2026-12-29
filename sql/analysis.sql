@@ -18,8 +18,8 @@ JOIN runs ru ON ru.run_id = s.run_id
 WHERE s.run_id IN (SELECT MAX(run_id) FROM runs GROUP BY method)
 ORDER BY s.company, ru.method;
 
--- 3. Data quality: answers the hallucination guard could not find in the report text
-SELECT e.run_id, e.company, e.entity_name, e.page
+-- 3. Data quality: records a person should check, with the reason
+SELECT e.run_id, e.company, e.entity_name, e.page, e.review_notes
 FROM entities e
 WHERE e.verified = 0
 ORDER BY e.run_id DESC, e.company;
