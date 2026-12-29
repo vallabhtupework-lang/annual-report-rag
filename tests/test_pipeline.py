@@ -69,7 +69,8 @@ def _fake_llm(entities):
 
 def test_rag_extractor_parses_and_flags_hallucinations(data):
     llm = _fake_llm([
-        {"name": "Kestrel Cold Chain Private Limited", "relation": "subsidiary", "page": 3},
+        {"name": "Kestrel Cold Chain Private Limited", "relation": "subsidiary", "page": 3,
+         "evidence": "three wholly owned subsidiaries: Kestrel Cold Chain Private Limited"},
         {"name": "Kestrel Express Couriers Pvt. Ltd.", "relation": "subsidiary", "page": 3},
         {"name": "Made Up Holdings Limited", "relation": "subsidiary", "page": 3},  # not in the report
         {"name": KESTREL, "relation": "subsidiary", "page": 1},  # the company itself: dropped
@@ -79,7 +80,8 @@ def test_rag_extractor_parses_and_flags_hallucinations(data):
     by_name = {e.name: e for e in entities}
     assert KESTREL not in by_name
     assert by_name["Kestrel Cold Chain Private Limited"].verified
-    assert not by_name["Made Up Holdings Limited"].verified
+    assert "Made Up Holdings Limited" not in by_name  # now rejected instead of kept with a flag
+    assert [r["name"] for r in ex.rejected] == ["Made Up Holdings Limited"]
     assert retrieved
 
 
